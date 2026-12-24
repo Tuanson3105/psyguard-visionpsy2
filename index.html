@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PsyGuard — Private On-Device Vision Agent (QVAC VisionPsy2)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">PG</div>
+        <div>
+          <h1>PsyGuard <span class="badge">QVAC VisionPsy2</span></h1>
+          <p class="subtitle">100% Local, Privacy-First Visual Inspector for Everyday &amp; Web3 Safety</p>
+        </div>
+      </div>
+
+      <div class="status-controls">
+        <div class="endpoint-box">
+          <label for="endpointUrl">Local llama.cpp Server</label>
+          <input id="endpointUrl" type="text" value="http://localhost:8080/v1/chat/completions" />
+        </div>
+        <div class="model-box">
+          <label for="modelSelect">Model</label>
+          <select id="modelSelect">
+            <option value="qvac/VisionPsy2-850M-GGUF:Q4_K_M">VisionPsy2-850M (Q4_K_M)</option>
+            <option value="qvac/VisionPsy2-490M-GGUF:Q4_K_M">VisionPsy2-490M (Ultra-Light)</option>
+          </select>
+        </div>
+        <button id="checkServerBtn" class="btn btn-secondary" type="button">Ping Server</button>
+        <span id="serverStatus" class="pill pill-demo">Demo Mode (Offline)</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left Column: Input & Mode Selector -->
+      <section class="panel input-panel">
+        <div class="section-head">
+          <h2>1. Choose Inspection Mode</h2>
+          <span class="hint">Everyday Apps Track</span>
+        </div>
+
+        <div class="mode-grid" role="tablist">
+          <button class="mode-card active" data-mode="wallet" type="button">
+            <strong>Wallet &amp; Phishing Guard</strong>
+            <span>Inspect wallet approvals, spoofed URLs &amp; scam DMs privately</span>
+          </button>
+          <button class="mode-card" data-mode="receipt" type="button">
+            <strong>Receipt &amp; Bill Auditor</strong>
+            <span>Extract totals, items &amp; hidden fees from receipts/invoices</span>
+          </button>
+          <button class="mode-card" data-mode="medicine" type="button">
+            <strong>Label &amp; Medicine Reader</strong>
+            <span>Read blurry labels, dosage instructions &amp; warning notices</span>
+          </button>
+        </div>
+
+        <div class="section-head" style="margin-top: 18px;">
+          <h2>2. Upload Image or Load Official Test Sample</h2>
+          <span class="hint">3 Track Samples Included</span>
+        </div>
+
+        <div class="sample-bar">
+          <button class="btn btn-chip" data-sample="wallet" type="button">Sample 1: Phishing Wallet Prompt</button>
+          <button class="btn btn-chip" data-sample="receipt" type="button">Sample 2: Clean Receipt</button>
+          <button class="btn btn-chip btn-chip-warn" data-sample="blurry" type="button">Sample 3: Blurry / Confusing Bill</button>
+        </div>
+
+        <div id="dropZone" class="drop-zone">
+          <input id="fileInput" type="file" accept="image/*" hidden />
+          <div id="dropPlaceholder" class="drop-placeholder">
+            <p class="drop-title">Drop a screenshot, receipt, or photo here</p>
+            <p class="drop-sub">or click to browse — processed locally on-device, never sent to cloud APIs</p>
+          </div>
+          <img id="previewImg" class="preview-img hidden" alt="Selected input preview" />
+        </div>
+
+        <div class="prompt-wrap">
+          <label for="customPrompt">Optional Extra Question for VisionPsy2</label>
+          <input id="customPrompt" type="text" placeholder="e.g., Is this URL legitimate? What is the exact total?" />
+        </div>
+
+        <div class="action-row">
+          <button id="analyzeBtn" class="btn btn-primary" type="button">Run VisionPsy2 Inspection</button>
+          <label class="toggle-demo">
+            <input id="demoFallbackToggle" type="checkbox" checked />
+            <span>Auto-fallback to Demo Mode if local server is offline</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Right Column: Structured Analysis Output -->
+      <section class="panel output-panel">
+        <div class="section-head">
+          <h2>3. VisionPsy2 Structured Verdict</h2>
+          <span id="latencyBadge" class="hint">Ready</span>
+        </div>
+
+        <div id="emptyState" class="empty-state">
+          <p>Select one of the <strong>3 bundled test samples</strong> (including the blurry/confusing bill) or upload any image, then click <strong>Run VisionPsy2 Inspection</strong>.</p>
+          <div class="cli-tip">
+            <code>llama-server -hf qvac/VisionPsy2-850M-GGUF:Q4_K_M --port 8080</code>
+          </div>
+        </div>
+
+        <div id="resultContainer" class="result-container hidden">
+          <div id="riskBanner" class="risk-banner risk-low">
+            <div>
+              <span class="risk-label">VERDICT</span>
+              <h3 id="verdictTitle">—</h3>
+            </div>
+            <span id="riskPill" class="risk-pill">LOW RISK</span>
+          </div>
+
+          <p id="summaryText" class="summary-text"></p>
+
+          <div class="kv-section">
+            <h4>Extracted Fields</h4>
+            <div id="fieldsGrid" class="fields-grid"></div>
+          </div>
+
+          <div class="kv-section">
+            <h4>Key Findings &amp; Actionable Checklist</h4>
+            <ul id="findingsList" class="findings-list"></ul>
+          </div>
+
+          <details class="raw-json">
+            <summary>View Raw VisionPsy2 JSON Output</summary>
+            <pre id="rawJsonPre"></pre>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Built for <strong>VisionPsy Hackathon (Jan 11–17, 2027)</strong> — Everyday Apps Track</span>
+      <span>Powered by <strong>qvac/VisionPsy2-850M</strong> • Zero Cloud Uploads • MIT License</span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
